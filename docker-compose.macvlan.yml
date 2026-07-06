@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  movie-night-srs:
+    # We use 'build: .' instead of 'image: ossrs/srs:6' so it includes your custom index.html
+    build: .
+    container_name: movie-night-srs
+    networks:
+      lan_net:
+        # The specific IP you want to assign to the container
+        ipv4_address: 192.168.x.x
+    stdin_open: true 
+    tty: true
+    restart: unless-stopped 
+    # The 'ports:' section is completely removed because the 
+    # container now exposes all its native ports on its new IP.
+
+networks:
+  lan_net:
+    driver: macvlan
+    driver_opts:
+      # The network interface on your host (change if not eth0)
+      parent: eth0 
+    ipam:
+      config:
+        # Your local network's subnet
+        - subnet: 192.168.x.0/24  
+          # Your router's IP address
+          gateway: 192.168.x.x

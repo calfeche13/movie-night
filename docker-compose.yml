@@ -1,0 +1,11 @@
+version: '3.8'
+
+services:
+  movie-night-srs:
+    build: .
+    container_name: movie-night-srs
+    ports:
+      - "1935:1935"       # RTMP ingest port (For OBS Studio)
+      - "8080:8080"       # HTTP server (Serves index.html and HTTP-FLV)
+      - "1985:1985"       # SRS API (Internal SRS usage)
+    restart: unless-stopped

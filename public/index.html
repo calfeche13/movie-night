@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Night | Private Stream</title>
+    
+    <!-- Favicons -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS v4 via Play CDN -->
+    <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+    
+    <style type="text/tailwindcss">
+        @theme {
+            --color-primary: #e50914;
+            --color-primary-hover: #f40612;
+            --font-outfit: 'Outfit', sans-serif;
+            --font-inter: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: #050505;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(229, 9, 20, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(20, 20, 20, 0.5), transparent 25%);
+        }
+
+        /* Custom Loader */
+        .loader {
+            width: 54px;
+            height: 54px;
+            border: 3px solid rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            border-top-color: var(--color-primary);
+            animation: spin 1s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        
+        .animate-fade-in-scale {
+            animation: fadeInScale 0.8s ease-out forwards;
+        }
+    </style>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js"></script>
+</head>
+<body class="text-white font-inter h-screen w-screen overflow-hidden flex flex-col antialiased selection:bg-primary/30">
+
+    <!-- Header -->
+    <header class="shrink-0 relative z-50 w-full px-4 sm:px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4 bg-black/40 backdrop-blur-xl border-b border-white/10 shadow-lg">
+        <!-- Logo -->
+        <div class="flex items-center gap-3 font-outfit text-2xl font-extrabold uppercase tracking-tight">
+            <div class="flex items-center justify-center w-10 h-10 bg-primary rounded-xl shadow-[0_0_20px_rgba(229,9,20,0.6)]">
+                <svg viewBox="0 0 24 24" class="w-6 h-6 fill-white"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+            </div>
+            <span>Movie<span class="text-primary drop-shadow-[0_0_10px_rgba(229,9,20,0.5)]">Night</span></span>
+        </div>
+        
+        <!-- Controls Group -->
+        <div class="flex items-center gap-4">
+            
+            <!-- Stream Selector -->
+            <div class="flex items-center gap-2 sm:gap-3 p-1.5 bg-black/50 rounded-2xl border border-white/10 transition-all duration-300 focus-within:border-primary/50 focus-within:shadow-[0_0_20px_rgba(229,9,20,0.15)] focus-within:bg-black/70">
+                
+                <!-- Input Wrapper -->
+                <div class="relative flex items-center group">
+                    <!-- Key Icon -->
+                    <svg viewBox="0 0 24 24" class="absolute left-3 sm:left-4 w-4 h-4 fill-neutral-500 pointer-events-none transition-colors duration-300 group-focus-within:fill-primary"><path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z"/></svg>
+                    
+                    <input list="known-streams" id="streamKeyInput" placeholder="Enter Stream Key..." value="Default" autocomplete="off" spellcheck="false" class="bg-transparent text-white font-inter text-sm w-36 sm:w-64 py-2.5 pl-9 sm:pl-11 pr-4 outline-none placeholder-neutral-500">
+                    <datalist id="known-streams">
+                        <option value="Default"></option>
+                    </datalist>
+                </div>
+                
+                <!-- Connect Button -->
+                <button onclick="loadStream()" class="flex items-center gap-2 bg-gradient-to-br from-primary to-[#b80710] hover:from-primary-hover hover:to-primary text-white px-4 sm:px-5 py-2.5 font-outfit font-semibold text-sm rounded-xl cursor-pointer transition-all duration-300 shadow-[0_4px_15px_rgba(229,9,20,0.3)] hover:shadow-[0_6px_20px_rgba(229,9,20,0.5)] hover:-translate-y-0.5 active:translate-y-0">
+                    <span class="hidden sm:inline">Connect</span>
+                    <!-- Arrow Right Icon -->
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-h-0 flex flex-col p-4 sm:p-8 w-full max-w-screen-2xl mx-auto">
+        <div class="flex-1 min-h-0 w-full relative group perspective-1000 flex items-center justify-center">
+            <!-- Ambient Glow Effect -->
+            <div class="absolute -inset-4 bg-primary/20 blur-[100px] rounded-full opacity-0 group-hover:opacity-60 transition-opacity duration-1000 pointer-events-none"></div>
+            
+            <!-- Video Container -->
+            <!-- We use w-full h-full and let the <video> object-contain to dynamically letterbox without pushing the page layout -->
+            <div class="relative w-full h-full bg-black rounded-2xl sm:rounded-3xl overflow-hidden shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8),_0_0_0_1px_rgba(255,255,255,0.05),_0_0_40px_rgba(229,9,20,0.15)] animate-fade-in-scale">
+                
+                <!-- Floating Refresh Button (Visible on Hover / Mobile Dim) -->
+                <button onclick="refreshStream()" title="Refresh Stream" class="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 flex items-center justify-center bg-black/50 hover:bg-black/80 text-white/70 hover:text-white p-2.5 sm:p-3 rounded-xl cursor-pointer transition-all duration-300 border border-white/10 hover:border-white/30 shadow-lg backdrop-blur-md opacity-60 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 outline-none hover:rotate-90">
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                </button>
+
+                <!-- Status Overlay (Managed by JS) -->
+                <div id="statusOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-black/80 backdrop-blur-md z-10 transition-all duration-400 gap-6 opacity-0 pointer-events-none">
+                    
+                    <!-- Error Icon -->
+                    <svg id="statusIconError" class="w-14 h-14 fill-primary drop-shadow-[0_0_10px_rgba(229,9,20,0.3)] hidden" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                    
+                    <!-- Loading Spinner -->
+                    <div id="statusLoader" class="loader hidden shadow-[0_0_20px_rgba(229,9,20,0.2)]"></div>
+                    
+                    <!-- Status Text -->
+                    <div id="statusMessage" class="font-outfit text-white text-xl sm:text-2xl font-light tracking-wide text-center drop-shadow-md px-4">
+                        Ready to connect
+                    </div>
+                </div>
+
+                <!-- Video Element -->
+                <video id="videoElement" class="absolute inset-0 w-full h-full object-contain bg-black z-0 outline-none" controls></video>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let player = null;
+
+        // UI State Manager
+        function setStatus(state, message = '') {
+            const overlay = document.getElementById('statusOverlay');
+            const msgEl = document.getElementById('statusMessage');
+            const iconError = document.getElementById('statusIconError');
+            const loader = document.getElementById('statusLoader');
+            
+            msgEl.innerText = message;
+            
+            if (state === 'hidden') {
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+                overlay.classList.remove('opacity-100', 'pointer-events-auto');
+            } else {
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+                overlay.classList.add('opacity-100', 'pointer-events-auto');
+                
+                if (state === 'loading') {
+                    loader.classList.remove('hidden');
+                    iconError.classList.add('hidden');
+                } else if (state === 'error') {
+                    loader.classList.add('hidden');
+                    iconError.classList.remove('hidden');
+                }
+            }
+        }
+
+        // Asynchronous Stream Refresh Feature
+        function refreshStream() {
+            if(player) {
+                // Show loading state immediately for UI feedback
+                setStatus('loading', 'Refreshing stream...');
+                
+                // Add a tiny delay so the user physically sees the refresh action happen
+                setTimeout(() => {
+                    loadStream();
+                }, 300); 
+            } else {
+                loadStream();
+            }
+        }
+
+        // Core Stream Loading Logic
+        function loadStream() {
+            let streamKey = document.getElementById('streamKeyInput').value.trim();
+            
+            if (!streamKey) {
+                setStatus('error', 'Please enter a stream key.');
+                return;
+            }
+
+            // Map the visual "Default" key back to the actual backend stream key
+            if (streamKey.toLowerCase() === 'default') {
+                streamKey = 'livestream';
+            }
+
+            // Target URL (relative path proxying to SRS via HAProxy)
+            const streamUrl = `/live/${streamKey}.flv`;
+
+            // Cleanly detach and garbage collect the existing player
+            if (player) {
+                try {
+                    player.pause();
+                    player.unload();
+                    player.detachMediaElement();
+                    player.destroy();
+                } catch (e) {
+                    console.warn("Error cleaning up player:", e);
+                }
+                player = null;
+            }
+
+            if (mpegts.getFeatureList().mseLivePlayback) {
+                const videoElement = document.getElementById('videoElement');
+                setStatus('loading', 'Connecting to stream...');
+
+                player = mpegts.createPlayer({
+                    type: 'flv',
+                    isLive: true,
+                    hasAudio: true,
+                    hasVideo: true,
+                    url: streamUrl,
+                    cors: true
+                });
+
+                player.attachMediaElement(videoElement);
+                player.load();
+                
+                // Hide overlay when playback actually starts
+                videoElement.addEventListener('playing', () => {
+                    setStatus('hidden');
+                });
+                
+                // Show buffering indicator if the stream stalls (network drop, etc.)
+                videoElement.addEventListener('waiting', () => {
+                    setStatus('loading', 'Buffering...');
+                });
+
+                player.play().catch(function(error) {
+                    console.log("Autoplay blocked or playback error:", error);
+                    setStatus('error', 'Click play to start or stream is offline.');
+                });
+
+                // Robust error handling to detect disconnected streams
+                player.on(mpegts.Events.ERROR, (errorType, errorDetail, errorInfo) => {
+                    console.error("Player Error:", errorType, errorDetail, errorInfo);
+                    setStatus('error', 'Stream offline or connection lost.');
+                });
+
+            } else {
+                setStatus('error', 'Your browser does not support MSE live playback.');
+            }
+        }
+
+        // Auto-load on page load
+        document.addEventListener("DOMContentLoaded", () => {
+            setTimeout(loadStream, 100);
+        });
+        
+        // Enter key listener
+        document.getElementById('streamKeyInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                loadStream();
+            }
+        });
+    </script>
+</body>
+</html>
